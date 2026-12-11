@@ -1,0 +1,136 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INTACCRB.
+       AUTHOR. LEGACY-CORE-TEAM.
+      ******************************************************************
+      * BATCH INTEREST ACCRUAL AND OVERDRAFT FEE PROCESSOR
+      * RUNS NIGHTLY AT 02:00 UTC AGAINST SAVINGS & CHECKING MASTER
+      ******************************************************************
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ACCT-MASTER-IN ASSIGN TO 'ACCTMAST.DAT'
+               ORGANIZATION IS SEQUENTIAL
+               FILE STATUS IS WS-IN-STATUS.
+           SELECT ACCT-AUDIT-OUT ASSIGN TO 'INTAUDIT.RPT'
+               ORGANIZATION IS SEQUENTIAL
+               FILE STATUS IS WS-OUT-STATUS.
+
+       DATA DIVISION.
+       FILE SECTION.
+       FD  ACCT-MASTER-IN.
+       01  ACCT-IN-REC.
+           05  IN-ACCT-ID              PIC X(12).
+           05  IN-ACCT-TYPE            PIC X(02).
+               88  IS-SAVINGS          VALUE 'SV'.
+               88  IS-CHECKING         VALUE 'CK'.
+           05  IN-STATUS-CODE          PIC X(01).
+               88  ACCT-ACTIVE         VALUE 'A'.
+               88  ACCT-FROZEN         VALUE 'F'.
+           05  IN-CURRENT-BAL          PIC S9(09)V99 COMP-3.
+           05  IN-TIER-CODE            PIC 9(01).
+
+       FD  ACCT-AUDIT-OUT.
+       01  AUDIT-OUT-REC               PIC X(120).
+
+       WORKING-STORAGE SECTION.
+       01  WS-FILE-STATUS.
+           05  WS-IN-STATUS            PIC XX VALUE '00'.
+           05  WS-OUT-STATUS           PIC XX VALUE '00'.
+           05  WS-EOF-FLAG             PIC X(01) VALUE 'N'.
+               88  END-OF-FILE         VALUE 'Y'.
+
+       01  WS-RATES-AND-FEES.
+           05  WS-BASE-RATE            PIC 9V9999 VALUE 0.0225.
+           05  WS-PREM-RATE            PIC 9V9999 VALUE 0.0375.
+           05  WS-OVERDRAFT-FEE        PIC 9(03)V99 VALUE 35.00.
+           05  WS-DAILY-FACTOR         PIC 9V999999 VALUE 0.002740.
+
+       01  WS-CALC-FIELDS.
+           05  WS-APPLIED-RATE         PIC 9V9999 VALUE ZEROS.
+           05  WS-DAILY-INTEREST       PIC S9(07)V99 VALUE ZEROS.
+           05  WS-NEW-BALANCE          PIC S9(09)V99 VALUE ZEROS.
+           05  WS-TOTAL-PROCESSED      PIC 9(07) VALUE ZEROS.
+           05  WS-TOTAL-INTEREST       PIC S9(11)V99 VALUE ZEROS.
+
+       01  WS-AUDIT-LINE.
+           05  OUT-ACCT-ID             PIC X(12).
+           05  FILLER                  PIC X(02) VALUE ' |'.
+           05  OUT-ACTION              PIC X(18).
+           05  FILLER                  PIC X(02) VALUE ' |'.
+           05  OUT-DELTA-AMT           PIC -ZZZ,ZZ9.99.
+           05  FILLER                  PIC X(02) VALUE ' |'.
+           05  OUT-FINAL-BAL           PIC -ZZZ,ZZZ,ZZ9.99.
+
+       PROCEDURE DIVISION.
+       0000-MAIN-CONTROL.
+           PERFORM 1000-INITIALIZE-FILES
+           PERFORM 2000-PROCESS-RECORDS UNTIL END-OF-FILE
+           PERFORM 3000-FINALIZE-AND-CLOSE
+           STOP RUN.
+
+       1000-INITIALIZE-FILES.
+           OPEN INPUT ACCT-MASTER-IN
+           OPEN OUTPUT ACCT-AUDIT-OUT
+           IF WS-IN-STATUS NOT = '00'
+               DISPLAY 'ERROR OPENING INPUT FILE: ' WS-IN-STATUS
+               STOP RUN
+           END-IF
+           PERFORM 2100-READ-NEXT-RECORD.
+
+       2000-PROCESS-RECORDS.
+           ADD 1 TO WS-TOTAL-PROCESSED
+           IF ACCT-FROZEN
+               MOVE IN-ACCT-ID TO OUT-ACCT-ID
+               MOVE 'SKIPPED - FROZEN' TO OUT-ACTION
+               MOVE ZEROS TO OUT-DELTA-AMT
+               MOVE IN-CURRENT-BAL TO OUT-FINAL-BAL
+               WRITE AUDIT-OUT-REC FROM WS-AUDIT-LINE
+           ELSE
+               PERFORM 2200-EVALUATE-BALANCE
+           END-IF
+           PERFORM 2100-READ-NEXT-RECORD.
+
+       2100-READ-NEXT-RECORD.
+           READ ACCT-MASTER-IN
+               AT END SET END-OF-FILE TO TRUE
+           END-READ.
+
+       2200-EVALUATE-BALANCE.
+           IF IN-CURRENT-BAL < 0
+               PERFORM 2300-APPLY-OVERDRAFT
+           ELSE
+               IF IS-SAVINGS AND IN-CURRENT-BAL >= 1000.00
+                   PERFORM 2400-COMPUTE-INTEREST
+               END-IF
+           END-IF.
+
+       2300-APPLY-OVERDRAFT.
+           SUBTRACT WS-OVERDRAFT-FEE FROM IN-CURRENT-BAL
+               GIVING WS-NEW-BALANCE
+           MOVE IN-ACCT-ID TO OUT-ACCT-ID
+           MOVE 'OVERDRAFT FEE' TO OUT-ACTION
+           COMPUTE OUT-DELTA-AMT = WS-OVERDRAFT-FEE * -1
+           MOVE WS-NEW-BALANCE TO OUT-FINAL-BAL
+           WRITE AUDIT-OUT-REC FROM WS-AUDIT-LINE.
+
+       2400-COMPUTE-INTEREST.
+           IF IN-TIER-CODE >= 3
+               MOVE WS-PREM-RATE TO WS-APPLIED-RATE
+           ELSE
+               MOVE WS-BASE-RATE TO WS-APPLIED-RATE
+           END-IF
+           COMPUTE WS-DAILY-INTEREST ROUNDED =
+               IN-CURRENT-BAL * WS-APPLIED-RATE * WS-DAILY-FACTOR
+           ADD WS-DAILY-INTEREST TO IN-CURRENT-BAL GIVING WS-NEW-BALANCE
+           ADD WS-DAILY-INTEREST TO WS-TOTAL-INTEREST
+           MOVE IN-ACCT-ID TO OUT-ACCT-ID
+           MOVE 'INTEREST CREDITED' TO OUT-ACTION
+           MOVE WS-DAILY-INTEREST TO OUT-DELTA-AMT
+           MOVE WS-NEW-BALANCE TO OUT-FINAL-BAL
+           WRITE AUDIT-OUT-REC FROM WS-AUDIT-LINE.
+
+       3000-FINALIZE-AND-CLOSE.
+           DISPLAY 'RECORDS PROCESSED: ' WS-TOTAL-PROCESSED
+           DISPLAY 'TOTAL INTEREST   : ' WS-TOTAL-INTEREST
+           CLOSE ACCT-MASTER-IN
+           CLOSE ACCT-AUDIT-OUT.
