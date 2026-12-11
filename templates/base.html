@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Workspace{% endblock %} · Tracebase</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <script src="/static/js/app.js" defer></script>
+</head>
+<body class="{% block page %}workspace{% endblock %}">
+  {% block content %}{% endblock %}
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>

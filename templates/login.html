@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block page %}login{% endblock %}
+{% block content %}
+<main class="gate">
+  <section class="identity">
+    <div class="brand"><img src="/static/mark.svg" alt="">Tracebase</div>
+    <div class="blueprint" aria-hidden="true">
+      {% include "blueprint.svg" %}
+    </div>
+    <div class="pitch">
+      <h1>Understand your<br><em>legacy code.</em></h1>
+      <p>Read source, trace dependencies, and explore how your applications work.</p>
+    </div>
+  </section>
+  <section class="signin">
+    <button class="icon-button theme" aria-label="Toggle color theme" title="Toggle color theme" data-icon="sun"></button>
+    <div class="form-wrap">
+      <div class="brand mobile-brand"><img src="/static/mark.svg" alt="">Tracebase</div>
+      <h2>Sign in</h2>
+      <p class="subtle">Access your maintenance workspace.</p>
+      <form id="login-form">
+        <label for="username">Username</label>
+        <div class="input-icon"><i data-icon="user"></i><input id="username" name="username" required autocomplete="username" maxlength="40" placeholder="Enter username" value="{{ accounts[0][0] if accounts else '' }}"></div>
+        <label for="password">Password</label>
+        <div class="input-icon"><i data-icon="lock"></i><input id="password" name="password" type="password" required autocomplete="current-password" maxlength="256" placeholder="Enter password" value="{{ accounts[0][1] if accounts else '' }}"><button id="reveal" class="icon-button" type="button" title="Show password" aria-label="Show password" data-icon="eye"></button></div>
+        <p class="error" id="login-error" role="alert" hidden></p>
+        <button class="primary wide" type="submit">Sign in</button>
+      </form>
+      {% if accounts %}
+      <div class="divider">Demo accounts</div>
+      <div id="accounts">
+        {% for name, password, role in accounts %}
+        <button class="account" data-user="{{ name }}" data-pass="{{ password }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+          <span class="avatar {{ name }}"><i data-icon="{{ 'wrench' if name=='engineer' else 'eye' if name=='viewer' else 'shield' }}"></i></span>
+          <span class="account-name"><strong>{{ role.replace('_',' ').replace('Read Only','Read-only') }}</strong><small>{{ name }}</small></span>
+          <code>{{ password }}</code>
+          <span class="radio"></span>
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</main>
+{% endblock %}

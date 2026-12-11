@@ -1,0 +1,39 @@
+<svg viewBox="0 0 700 400" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <pattern id="grid" width="62" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 16 31 0 62 16 31 32Z" stroke="currentColor" stroke-opacity=".1" stroke-width=".8"/>
+      <circle cx="31" r="1.3" fill="currentColor" fill-opacity=".35"/>
+    </pattern>
+    <radialGradient id="alpha"><stop offset=".4" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+    <mask id="fade"><rect width="700" height="400" fill="url(#alpha)"/></mask>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#114640"/><stop offset=".52" stop-color="#123d3c"/><stop offset="1" stop-color="#0a242c"/>
+    </linearGradient>
+    <linearGradient id="edge"><stop stop-color="#237575"/><stop offset=".5" stop-color="#66ffce"/><stop offset="1" stop-color="#308c92"/></linearGradient>
+    <linearGradient id="side"><stop stop-color="#164043"/><stop offset=".5" stop-color="#216b62"/><stop offset=".51" stop-color="#12302f"/><stop offset="1" stop-color="#0f2429"/></linearGradient>
+    <filter id="glow" x="-60%" y="-120%" width="220%" height="340%"><feGaussianBlur stdDeviation="9"/></filter>
+    <g id="layer">
+      <path d="M196 131v13q0 5 9 10l132 70q13 7 26 0l132-70q9-5 9-10v-13" fill="url(#side)" stroke="url(#edge)" stroke-width="1.5"/>
+      <path d="M205 121 337 51q13-7 26 0l132 70q18 10 0 20l-132 70q-13 7-26 0l-132-70q-18-10 0-20Z" fill="url(#top)" stroke="url(#edge)" stroke-width="2"/>
+      <path d="m219 131 131-69 131 69-131 69Z" stroke="#74f9cd" stroke-opacity=".16" stroke-dasharray="3 5"/>
+      <path d="m221 156 22 12m7 4 9 5" stroke="#78ffce" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <g id="pin"><circle r="10" fill="#34d4b1" opacity=".14"/><circle r="4" fill="#82ffdc"/><circle r="7" stroke="#63ecbf" stroke-opacity=".5"/></g>
+  </defs>
+  <rect width="700" height="400" mask="url(#fade)" fill="url(#grid)"/>
+  <g stroke="#47c7ad" stroke-width="1.5">
+    <path d="m224 237-63 33-61-32H48m186-39-62 33-77-41H69m200-78-69-36-76 40H76m397 95 64 34 57-30h58m-211 62 77 41 53-28h36M454 128l73-39 59 31h47" opacity=".6"/>
+    <path d="M267 295l-73 39h-78m332-169 81-43 56 30h73M350 295v67" stroke-dasharray="4 5" opacity=".45"/>
+  </g>
+  <g fill="#102e32" stroke="#57e4ba" stroke-width="1.5">
+    <path d="m72 186 28-15 28 15-28 15Z"/><path d="m555 149 28-15 28 15-28 15Z"/><path d="m169 334 25-13 25 13-25 13Z"/>
+  </g>
+  <use href="#pin" x="100" y="186"/><use href="#pin" x="583" y="149"/><use href="#pin" x="162" y="270"/>
+  <use href="#pin" x="537" y="246"/><use href="#pin" x="195" y="334"/><use href="#pin" x="527" y="89"/>
+  <use href="#pin" x="200" y="77"/><use href="#pin" x="518" y="319"/>
+  <ellipse cx="350" cy="291" rx="133" ry="55" fill="#32eac0" opacity=".14" filter="url(#glow)"/>
+  <use href="#layer" y="120" opacity=".65"/><use href="#layer" y="60" opacity=".9"/>
+  <g stroke="#6bf5c4" stroke-dasharray="3 4" opacity=".8"><path d="M196 137v110m308-110v110M350 214v112"/></g>
+  <use href="#layer"/>
+  <g transform="matrix(1 .52 -1 .52 350 130)" stroke="#6bffcb" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"><path d="M-23-23-47 0l24 23m46-46L47 0 23 23M9-31-9 31"/></g>
+</svg>

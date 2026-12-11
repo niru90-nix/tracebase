@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="topbar">
+  <button class="icon-button" id="sidebar-toggle" aria-label="Toggle explorer" title="Toggle explorer" data-icon="panel"></button>
+  <div class="brand"><img src="/static/mark.svg" alt="">Tracebase</div>
+  <span class="crumb">Workspace</span>
+  <span class="spacer"></span>
+  <span class="model" title="{{ 'Rule-based analysis on this machine' if provider=='offline' else 'Masked context is sent to the configured provider' }}"><b></b>{{ 'Local analysis' if provider=='offline' else {'openai':'OpenAI','azure':'Azure OpenAI','ollama':'Ollama'}[provider] }}</span>
+  <button class="icon-button theme" aria-label="Toggle color theme" title="Toggle color theme" data-icon="sun"></button>
+  <div class="user-group">
+    <button id="profile" aria-expanded="false"><span class="avatar {{ user.name }}">{{ 'ME' if user.name=='engineer' else 'RV' if viewer else 'AD' }}</span><span>{{ user.name|capitalize }}</span><i data-icon="down"></i></button>
+    <div class="popup" id="profile-menu" hidden>
+      <small>Signed in as {{ user.name }}</small>
+      <strong>{{ user.role.replace('_', ' ') }}</strong>
+      {% if admin %}<button id="admin-log"><i data-icon="list"></i>Activity &amp; feedback</button>{% endif %}
+      <button id="logout"><i data-icon="logout"></i>Sign out</button>
+    </div>
+  </div>
+</header>
+<main id="desk" data-role="{{ user.role }}" data-provider="{{ provider }}" data-pane="code">
+  <aside id="explorer">
+    <div class="panel-heading"><h2>Explorer</h2><span class="spacer"></span><button class="icon-button" id="filter-toggle" title="Filter files" aria-label="Filter files" data-icon="search"></button><button id="close-files" class="icon-button compact" aria-label="Close explorer" data-icon="close"></button></div>
+    <div id="filter-box" hidden><input type="search" id="filter" aria-label="Filter files" placeholder="Filter files…"></div>
+    <nav id="tree" aria-label="Source files"></nav>
+    {% if not viewer %}
+    <div class="file-actions">
+      <button id="upload" class="secondary wide"><i data-icon="upload"></i>Upload file</button>
+      {% if admin %}<button id="repo" class="quiet wide"><i data-icon="git"></i>Import from Git</button>{% endif %}
+    </div>
+    {% endif %}
+  </aside>
+  <div id="backdrop" hidden></div>
+  <nav class="tabs compact">
+    <button data-pane="code" aria-pressed="true"><i data-icon="code"></i>Source</button>
+    <button data-pane="chat" aria-pressed="false"><i data-icon="spark"></i>Assistant</button>
+  </nav>
+  <section id="editor" aria-label="Source viewer">
+    <div class="panel-heading code-head">
+      <button id="snapshot" title="View file details and commit history"><span id="type-icon"></span><span id="filename"></span><i data-icon="down"></i></button>
+      <span class="spacer"></span>
+      <span class="readonly"><i data-icon="lock"></i>Read-only</span>
+      <button class="icon-button" id="copy" title="Copy source" aria-label="Copy source" data-icon="copy"></button>
+      <button class="icon-button" id="expand" title="Expand code" aria-label="Expand code" data-icon="expand"></button>
+    </div>
+    <div id="source" tabindex="0" aria-label="Read-only code with line numbers"></div>
+    <div class="editor-foot"><span id="language"></span><span id="line-count"></span><span class="spacer"></span><span id="cursor">Ln 1</span><span>UTF-8</span></div>
+  </section>
+  <section id="assistant" aria-label="Maintenance assistant">
+    <div class="panel-heading">
+      <i class="accent" data-icon="spark"></i><h2>AI Assistant</h2><span class="spacer"></span>
+      {% if not viewer %}
+      <button class="icon-button" id="history" title="Question history" aria-label="Question history" data-icon="history"></button>
+      <button class="icon-button" id="new-chat" title="New chat" aria-label="New chat" data-icon="plus"></button>
+      {% endif %}
+    </div>
+    <div id="chat-body">
+      <div class="welcome">
+        <div class="constellation"><div class="spark-box"><i data-icon="{{ 'lock' if viewer else 'spark' }}"></i></div></div>
+        {% if viewer %}
+        <h2>Viewer access</h2>
+        <p>Browse source files and inspect commit history. Sign in as an engineer or admin to ask questions.</p>
+        <button class="secondary" id="switch-role">Switch account</button>
+        {% else %}
+        <h2>Explore this module</h2>
+        <p>Ask a question about the selected file<br>or start with a suggestion.</p>
+        <div class="suggestions">
+          <button data-ask="Explain the purpose of this module."><i data-icon="book"></i>Explain this module<i data-icon="right"></i></button>
+          <button data-ask="Walk me through the control flow and business logic."><i data-icon="flow"></i>Trace control flow<i data-icon="right"></i></button>
+          <button data-ask="What are the dependencies and downstream impact?"><i data-icon="git"></i>Find dependencies<i data-icon="right"></i></button>
+          <button data-ask="How are errors and failures handled?"><i data-icon="alert"></i>Review error handling<i data-icon="right"></i></button>
+        </div>
+        {% endif %}
+      </div>
+      <div id="conversation" aria-live="polite"></div>
+    </div>
+    {% if not viewer %}
+    <div class="composer-wrap">
+      <form id="composer">
+        <textarea id="question" rows="2" maxlength="1600" aria-label="Ask about this code" placeholder="Ask about this code…"></textarea>
+        <div><span id="context" title="Selected module"></span><span class="spacer"></span>
+          <button id="send" type="submit" aria-label="Send question" title="Send question (Enter)" data-icon="send" disabled></button>
+        </div>
+      </form>
+      <small class="privacy"><i data-icon="shield"></i>{{ 'Code stays on this device' if provider=='offline' else 'Sensitive values masked before analysis' }}</small>
+    </div>
+    {% endif %}
+  </section>
+</main>
+<dialog id="modal" aria-labelledby="dialog-title">
+  <div class="modal-head"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="modal-close" aria-label="Close dialog" data-icon="close"></button></div>
+  <div id="modal-body"></div>
+</dialog>
+<template id="upload-template">
+  <form id="file-form" class="stack">
+    <p>Import a read-only snapshot into the shared workspace.</p>
+    <label class="drop"><i data-icon="upload"></i><strong>Choose a file or drop it here</strong><span>.cbl, .cob, .sql, .pls, .pkb, .java</span><small>UTF-8 · Up to 512 KiB</small><input required type="file" name="file" accept=".cbl,.cob,.sql,.pls,.pkb,.java"></label>
+    <button class="primary" type="submit">Upload and index</button>
+  </form>
+</template>
+{% if admin %}
+<template id="repo-template">
+  <form class="stack" id="repo-form">
+    <p>Read one tracked source file and its five most recent commits. Files become visible to all workspace users.</p>
+    <label>Source<select name="source"><option value="github">GitHub</option><option value="local" {{ 'disabled' if not local_repo else '' }}>Local Git · HEAD{{ ' (not configured)' if not local_repo else '' }}</option></select></label>
+    <label>Repository<input name="repository" placeholder="owner/repository" required maxlength="160"></label>
+    <label>Branch, tag or SHA<input name="ref" value="HEAD" maxlength="160"></label>
+    <label>File path<input name="path" placeholder="src/billing/Invoice.java" required maxlength="500"></label>
+    <button type="submit" class="primary">Import snapshot</button>
+  </form>
+</template>
+{% endif %}
+{% endblock %}
